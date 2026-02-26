@@ -470,6 +470,8 @@ export function CompileParagraphView({
               const to = pos + nodeAtPos.nodeSize - 1;
               tr.replaceWith(from, to, editor.state.schema.text(text));
               editor.view.dispatch(tr);
+              // Keep store in sync so compiled→edited detection works
+              setCompiled(paragraphId, text);
             }}
           />
         )}

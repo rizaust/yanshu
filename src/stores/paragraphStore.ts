@@ -59,8 +59,12 @@ export const useParagraphStore = create<ParagraphStore>((set) => ({
 
   setSource: (id, source) =>
     set((state) => {
-      const existing = state.paragraphs[id];
-      if (!existing) return state;
+      const existing = state.paragraphs[id] ?? {
+        source: "",
+        compiled: "",
+        alternatives: [],
+        instructions: [],
+      };
       return {
         paragraphs: {
           ...state.paragraphs,
@@ -71,8 +75,12 @@ export const useParagraphStore = create<ParagraphStore>((set) => ({
 
   setCompiled: (id, compiled) =>
     set((state) => {
-      const existing = state.paragraphs[id];
-      if (!existing) return state;
+      const existing = state.paragraphs[id] ?? {
+        source: "",
+        compiled: "",
+        alternatives: [],
+        instructions: [],
+      };
       return {
         paragraphs: {
           ...state.paragraphs,
