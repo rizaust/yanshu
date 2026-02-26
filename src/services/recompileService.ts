@@ -17,6 +17,23 @@ type CompleteCallback = () => void;
 let currentRecompile: { cancel: () => void } | null = null;
 
 /**
+ * Find the current position of a paragraph node by its id.
+ * Positions shift after each compile, so we must re-lookup every time.
+ */
+function findParagraphPos(
+  editor: Editor,
+  id: string,
+): { pos: number; node: NonNullable<ReturnType<typeof editor.state.doc.nodeAt>> } | null {
+  let result: { pos: number; node: NonNullable<ReturnType<typeof editor.state.doc.nodeAt>> } | null = null;
+  editor.state.doc.forEach((node, pos) => {
+    if (!result && node.type.name === "compileParagraph" && node.attrs.id === id) {
+      result = { pos, node };
+    }
+  });
+  return result;
+}
+
+/**
  * Trigger recompilation of all eligible paragraphs.
  * Runs serially to maintain context coherence.
  */
@@ -28,7 +45,6 @@ export function startRecompile(
   onProgress: ProgressCallback,
   onComplete: CompleteCallback,
 ): () => void {
-  // Cancel any ongoing recompile
   cancelRecompile();
 
   let cancelled = false;
@@ -40,35 +56,35 @@ export function startRecompile(
   currentRecompile = { cancel };
 
   const run = async () => {
-    const { doc } = editor.state;
+    // Collect paragraph IDs and statuses
     const paragraphs: Array<{
-      pos: number;
       id: string;
       status: ParagraphStatus;
-      text: string;
     }> = [];
 
-    doc.forEach((node, pos) => {
+    editor.state.doc.forEach((node) => {
       if (node.type.name === "compileParagraph") {
         paragraphs.push({
-          pos,
           id: node.attrs.id as string,
           status: node.attrs.status as ParagraphStatus,
-          text: node.textContent,
         });
       }
     });
 
     // Filter eligible paragraphs
     const eligible = paragraphs.filter((p) => {
+      if (!p.id) return false;
       if (p.id === focusedParagraphId) return false;
-      if (p.status === "draft") return false;
-      if (!p.text.trim()) return false;
       if (strategy === "skip_edited" && p.status === "edited") return false;
       return true;
     });
 
     const total = eligible.length;
+    if (total === 0) {
+      onComplete();
+      currentRecompile = null;
+      return;
+    }
 
     for (let i = 0; i < eligible.length; i++) {
       if (cancelled) break;
@@ -76,28 +92,55 @@ export function startRecompile(
       const para = eligible[i]!;
       onProgress({ current: i + 1, total, paragraphId: para.id });
 
+      // Re-lookup the current position (may have shifted)
+      const found = findParagraphPos(editor, para.id);
+      if (!found) continue;
+
+      const nodeText = found.node.textContent;
+      if (!nodeText.trim()) continue;
+
+      // Get source from store; for draft paragraphs, source is the ContentHole text
+      const store = useParagraphStore.getState();
+      const paraData = store.paragraphs[para.id];
+      const currentStatus = found.node.attrs.status as ParagraphStatus;
+      const source =
+        currentStatus === "draft" || currentStatus === "error"
+          ? nodeText
+          : paraData?.source || nodeText;
+
+      // Save source to store before compile
+      useParagraphStore.getState().setSource(para.id, source);
+
       // Get context: compiled text of preceding paragraphs
       const contextTexts: string[] = [];
       let totalChars = 0;
-      for (let j = i - 1; j >= 0 && contextTexts.length < 5; j--) {
-        const prevPara = eligible[j]!;
-        const prevText = prevPara.text;
-        if (totalChars + prevText.length > 2000) break;
-        totalChars += prevText.length;
-        contextTexts.unshift(prevText);
-      }
+      // Walk all paragraphs before this one
+      editor.state.doc.forEach((childNode, _offset) => {
+        if (childNode.type.name !== "compileParagraph") return;
+        const childId = childNode.attrs.id as string;
+        if (childId === para.id) return; // stop at current
+        // Only include already-processed paragraphs
+        const childIdx = eligible.findIndex((e) => e.id === childId);
+        if (childIdx >= 0 && childIdx < i) {
+          const childStatus = childNode.attrs.status as ParagraphStatus;
+          if (childStatus === "compiled" || childStatus === "edited") {
+            const text = childNode.textContent;
+            if (totalChars + text.length <= 2000 && contextTexts.length < 5) {
+              contextTexts.push(text);
+              totalChars += text.length;
+            }
+          }
+        }
+      });
 
-      // Get source from store
-      const store = useParagraphStore.getState();
-      const paraData = store.paragraphs[para.id];
-      const source = paraData?.source || para.text;
-
-      // Compile this paragraph serially (wait for completion)
+      // Compile serially — wait for completion
       await new Promise<void>((resolve) => {
         if (cancelled) {
           resolve();
           return;
         }
+
+        let accumulated = "";
 
         startCompile(
           para.id,
@@ -105,30 +148,31 @@ export function startRecompile(
           systemPrompt,
           contextTexts,
           (token, done) => {
-            if (done) {
-              // Update ProseMirror
-              const currentPos = para.pos;
-              const nodeAtPos = editor.state.doc.nodeAt(currentPos);
-              if (nodeAtPos) {
-                const { tr } = editor.state;
-                const from = currentPos + 1;
-                const to = currentPos + nodeAtPos.nodeSize - 1;
+            accumulated += token;
 
-                // Accumulate full text from store
-                const compiled =
-                  useParagraphStore.getState().paragraphs[para.id]?.compiled ||
-                  token;
+            if (done) {
+              // Re-lookup position (it may have shifted)
+              const current = findParagraphPos(editor, para.id);
+              if (current) {
+                const { tr } = editor.state;
+                const from = current.pos + 1;
+                const to = current.pos + current.node.nodeSize - 1;
 
                 tr.replaceWith(
                   from,
                   to,
-                  editor.state.schema.text(compiled),
+                  editor.state.schema.text(accumulated),
                 );
-                tr.setNodeMarkup(currentPos, undefined, {
-                  ...nodeAtPos.attrs,
+                tr.setNodeMarkup(current.pos, undefined, {
+                  ...current.node.attrs,
                   status: "compiled",
                 });
                 editor.view.dispatch(tr);
+
+                // Update store
+                useParagraphStore
+                  .getState()
+                  .setCompiled(para.id, accumulated);
               }
               resolve();
             }
