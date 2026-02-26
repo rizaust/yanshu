@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <!-- Subtle inner shadow for depth -->
+    <filter id="inner-glow">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="blur"/>
+      <feOffset dx="0" dy="8"/>
+      <feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1"/>
+      <feFlood flood-color="white" flood-opacity="0.08"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)" filter="url(#inner-glow)"/>
+
+  <!-- Speech bubble (informal input) -->
+  <path d="
+    M 144 88
+    h 224
+    a 28 28 0 0 1 28 28
+    v 100
+    a 28 28 0 0 1 -28 28
+    h -136
+    l -36 36
+    v -36
+    h -52
+    a 28 28 0 0 1 -28 -28
+    v -100
+    a 28 28 0 0 1 28 -28
+    z
+  " fill="white" opacity="0.18"/>
+
+  <!-- Wavy lines inside bubble (colloquial speech) -->
+  <g fill="none" stroke="white" stroke-linecap="round" opacity="0.7">
+    <path d="M 184 148 q 30 -16 60 0 q 30 16 60 0 q 20 -10 40 0" stroke-width="15"/>
+    <path d="M 184 196 q 24 -14 48 0 q 24 14 48 0" stroke-width="15"/>
+  </g>
+
+  <!-- Down arrow (compile / transform) -->
+  <g opacity="0.45">
+    <line x1="256" y1="292" x2="256" y2="310" stroke="white" stroke-width="12" stroke-linecap="round"/>
+    <polyline points="244,302 256,314 268,302" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Straight text lines (formal output) -->
+  <g stroke="white" stroke-linecap="round" stroke-width="18">
+    <line x1="140" y1="346" x2="372" y2="346" opacity="0.95"/>
+    <line x1="140" y1="388" x2="330" y2="388" opacity="0.85"/>
+    <line x1="140" y1="430" x2="352" y2="430" opacity="0.95"/>
+  </g>
+</svg>
