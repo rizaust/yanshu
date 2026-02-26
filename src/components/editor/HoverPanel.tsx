@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import type { ParagraphStatus, Alternative } from "@/types";
+import { useState } from "react";
+import type { ParagraphStatus } from "@/types";
 import { useParagraphStore } from "@/stores/paragraphStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { useConfigStore } from "@/stores/configStore";
@@ -23,41 +23,33 @@ export function HoverPanel({
   const paragraphData = useParagraphStore(
     (s) => s.paragraphs[paragraphId],
   );
-  const setAlternatives = useParagraphStore((s) => s.setAlternatives);
-  const [loadingAlts, setLoadingAlts] = useState(false);
+  const [loadingStyle, setLoadingStyle] = useState<string | null>(null);
   const [showRecompileConfirm, setShowRecompileConfirm] = useState(false);
-  const fetchedForTextRef = useRef<string | null>(null);
-
-  // Auto-generate style alternatives when panel opens
-  useEffect(() => {
-    if (!paragraphData) return;
-    // Only fetch if we haven't already fetched for this exact text
-    if (paragraphData.alternatives.length > 0 && fetchedForTextRef.current === currentText) return;
-    if (fetchedForTextRef.current === currentText) return;
-    if (!currentText.trim()) return;
-
-    fetchedForTextRef.current = currentText;
-    setLoadingAlts(true);
-
-    const systemPrompt = useDocumentStore.getState().systemPrompt;
-    const styles = useConfigStore.getState().config.editor.default_styles;
-
-    generateAlternatives(paragraphId, currentText, systemPrompt, styles)
-      .then((alts) => {
-        useParagraphStore.getState().setAlternatives(paragraphId, alts);
-      })
-      .catch((err) => {
-        console.error("Failed to generate alternatives:", err);
-      })
-      .finally(() => {
-        setLoadingAlts(false);
-      });
-  }, [paragraphId, currentText, paragraphData, setAlternatives]);
 
   if (!paragraphData) return null;
   if (status !== "compiled" && status !== "edited") return null;
 
-  const { source, alternatives, instructions } = paragraphData;
+  const { source, instructions } = paragraphData;
+  const styles = useConfigStore.getState().config.editor.default_styles;
+
+  const handleStyleClick = (style: string) => {
+    if (loadingStyle) return;
+    setLoadingStyle(style);
+
+    const systemPrompt = useDocumentStore.getState().systemPrompt;
+    generateAlternatives(paragraphId, currentText, systemPrompt, [style])
+      .then((alts) => {
+        if (alts.length > 0 && alts[0]) {
+          onStyleSelect(alts[0].text);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to generate style alternative:", err);
+      })
+      .finally(() => {
+        setLoadingStyle(null);
+      });
+  };
 
   return (
     <div
@@ -121,25 +113,20 @@ export function HoverPanel({
       <div className="mb-3">
         <div className="text-xs text-gray-500 mb-1">风格</div>
         <div className="flex gap-2 flex-wrap">
-          {loadingAlts ? (
-            <span className="text-xs text-gray-400 animate-pulse">
-              生成中...
-            </span>
-          ) : alternatives.length > 0 ? (
-            alternatives.map((alt: Alternative) => (
-              <button
-                key={alt.style}
-                className="px-3 py-1 text-xs border border-gray-200 rounded-full hover:bg-blue-50 hover:border-blue-300 transition-colors"
-                onClick={() => onStyleSelect(alt.text)}
-              >
-                {alt.style}
-              </button>
-            ))
-          ) : (
-            <span className="text-xs text-gray-400">
-              打开时自动生成风格选项
-            </span>
-          )}
+          {styles.map((style) => (
+            <button
+              key={style}
+              className={`px-3 py-1 text-xs border rounded-full transition-colors ${
+                loadingStyle === style
+                  ? "border-blue-300 bg-blue-50 text-blue-500"
+                  : "border-gray-200 hover:bg-blue-50 hover:border-blue-300"
+              }`}
+              disabled={loadingStyle !== null}
+              onClick={() => handleStyleClick(style)}
+            >
+              {loadingStyle === style ? `${style} 生成中...` : style}
+            </button>
+          ))}
         </div>
       </div>
 
