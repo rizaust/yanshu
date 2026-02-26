@@ -42,7 +42,6 @@ export function CompileParagraphView({
 
   const setSource = useParagraphStore((s) => s.setSource);
   const setCompiled = useParagraphStore((s) => s.setCompiled);
-  const clearAlternatives = useParagraphStore((s) => s.clearAlternatives);
   const setFocusedParagraphId = useUIStore((s) => s.setFocusedParagraphId);
   const setHoveredParagraphId = useUIStore((s) => s.setHoveredParagraphId);
   const focusedParagraphId = useUIStore((s) => s.focusedParagraphId);
@@ -140,7 +139,6 @@ export function CompileParagraphView({
 
           // Update store reference copy
           setCompiled(paragraphId, accumulated);
-          clearAlternatives(paragraphId);
           setStreamText("");
           cancelRef.current = null;
         }
@@ -161,7 +159,6 @@ export function CompileParagraphView({
     getContextParagraphs,
     setSource,
     setCompiled,
-    clearAlternatives,
     updateAttributes,
     editor,
     getPos,
@@ -411,7 +408,6 @@ export function CompileParagraphView({
                   });
                   editor.view.dispatch(tr);
                   setCompiled(paragraphId, accumulated);
-                  clearAlternatives(paragraphId);
                   setStreamText("");
                   cancelRef.current = null;
                 }
@@ -434,7 +430,6 @@ export function CompileParagraphView({
           <HoverPanel
             paragraphId={paragraphId}
             status={status}
-            currentText={node.textContent}
             onEditSource={() => {
               const pos = getPos();
               if (pos === undefined) return;
@@ -458,20 +453,6 @@ export function CompileParagraphView({
               // Clear hover, focus into paragraph
               setHoveredParagraphId(null);
               setTimeout(() => editor.commands.focus(pos + 1), 0);
-            }}
-            onStyleSelect={(text) => {
-              const pos = getPos();
-              if (pos === undefined) return;
-              const nodeAtPos = editor.state.doc.nodeAt(pos);
-              if (!nodeAtPos) return;
-              programmaticChangeRef.current = true;
-              const { tr } = editor.state;
-              const from = pos + 1;
-              const to = pos + nodeAtPos.nodeSize - 1;
-              tr.replaceWith(from, to, editor.state.schema.text(text));
-              editor.view.dispatch(tr);
-              // Keep store in sync so compiled→edited detection works
-              setCompiled(paragraphId, text);
             }}
           />
         )}

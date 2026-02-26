@@ -12,16 +12,10 @@ export interface Instruction {
   timestamp: string;
 }
 
-export interface Alternative {
-  style: string;
-  text: string;
-}
-
 /** Runtime paragraph data stored in Zustand (heavy data, indexed by id) */
 export interface ParagraphData {
   source: string;
   compiled: string;
-  alternatives: Alternative[];
   instructions: Instruction[];
 }
 
@@ -31,7 +25,6 @@ export interface DocumentParagraph {
   id: string;
   source: string;
   compiled: string;
-  alternatives: Alternative[];
   status: ParagraphStatus;
   instructions: Instruction[];
 }
@@ -56,7 +49,6 @@ export interface CompileParagraphAttrs {
 
 export interface ModelConfig {
   compile: string;
-  alternatives: string;
   instruction: string;
 }
 
@@ -70,7 +62,6 @@ export interface AIProvider {
 
 export interface EditorConfig {
   auto_compile: boolean;
-  default_styles: string[];
 }
 
 export interface ExportConfig {
@@ -101,13 +92,6 @@ export interface InstructionRequest {
   current_text: string;
   instruction: string;
   system_prompt: string;
-}
-
-export interface AlternativesRequest {
-  paragraph_id: string;
-  current_text: string;
-  system_prompt: string;
-  styles: string[];
 }
 
 export interface StreamToken {

@@ -11,7 +11,6 @@ const DEFAULT_CONFIG: AppConfig = {
         api_key: "",
         models: {
           compile: "gpt-4o",
-          alternatives: "gpt-4o-mini",
           instruction: "gpt-4o",
         },
       },
@@ -20,7 +19,6 @@ const DEFAULT_CONFIG: AppConfig = {
   },
   editor: {
     auto_compile: true,
-    default_styles: ["正式", "简洁", "带数据感"],
   },
   export: {
     pdf_font: "思源宋体",

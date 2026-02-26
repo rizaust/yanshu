@@ -212,12 +212,17 @@ pub async fn compile_paragraph(
             .insert(paragraph_id.clone(), cancel_tx);
     }
 
-    // Build context string
-    let context = if context_paragraphs.is_empty() {
+    let doc_purpose = if system_prompt.is_empty() {
+        "未指定".to_string()
+    } else {
+        system_prompt.clone()
+    };
+
+    let context_section = if context_paragraphs.is_empty() {
         String::new()
     } else {
         format!(
-            "\n\n前文（已编译）：\n{}",
+            "\n\n【前文参考】（已编译的前文段落，用于保持风格一致）：\n{}",
             context_paragraphs.join("\n\n")
         )
     };
@@ -225,13 +230,16 @@ pub async fn compile_paragraph(
     let system_message = format!(
         "你是一个专业的中文书面语编译器。用户会给你一段口语化的文字，\n\
          你需要将其转换为适合正式文档的书面语。\n\n\
-         文档上下文：{}\n\n\
+         【文档用途】（最高优先级，编译风格、用词和语气都必须服务于此用途）：\n\
+         {}\n\
+         {}\n\n\
          要求：\n\
+         - 以上述文档用途为最高优先级，决定语气、措辞和详略程度\n\
          - 保留原文的所有信息点，不增不减\n\
          - 语言正式、专业，但不过度官僚\n\
          - 与前文风格保持一致\n\
-         - 直接输出编译后的文本，不要解释，不要包装{}",
-        system_prompt, context
+         - 直接输出编译后的文本，不要解释，不要包装",
+        doc_purpose, context_section
     );
 
     let messages = vec![
@@ -369,111 +377,6 @@ pub async fn instruction_modify(
     }
 
     Ok(())
-}
-
-#[tauri::command]
-pub async fn generate_alternatives(
-    _app: AppHandle,
-    paragraph_id: String,
-    current_text: String,
-    system_prompt: String,
-    styles: Vec<String>,
-) -> Result<String, String> {
-    let endpoint = std::env::var("YANSHU_API_ENDPOINT")
-        .unwrap_or_else(|_| "https://api.openai.com/v1".to_string());
-    let api_key = std::env::var("YANSHU_API_KEY")
-        .or_else(|_| std::env::var("OPENAI_API_KEY"))
-        .unwrap_or_default();
-    let model = std::env::var("YANSHU_ALTERNATIVES_MODEL")
-        .unwrap_or_else(|_| "gpt-4o-mini".to_string());
-
-    let client = Client::new();
-    let url = format!("{}/chat/completions", endpoint.trim_end_matches('/'));
-
-    let styles_str = styles.join(", ");
-    let system_message = format!(
-        "你是一个文档风格转换助手。给定一段已编译的书面语文本，\n\
-         请用不同风格重写这段文本。\n\n\
-         文档上下文：{}\n\n\
-         要求：\n\
-         - 保留原文的所有信息点\n\
-         - 每种风格特点鲜明\n\
-         - 输出 JSON 数组",
-        system_prompt
-    );
-
-    let user_message = format!(
-        "原文：{}\n\n请用以下风格各重写一遍：{}\n\n\
-         输出格式：\n[\n  {{\"style\": \"...\", \"text\": \"...\"}}\n]",
-        current_text, styles_str
-    );
-
-    #[derive(Serialize)]
-    struct NonStreamRequest {
-        model: String,
-        messages: Vec<ChatMessage>,
-    }
-
-    let request_body = NonStreamRequest {
-        model,
-        messages: vec![
-            ChatMessage {
-                role: "system".to_string(),
-                content: system_message,
-            },
-            ChatMessage {
-                role: "user".to_string(),
-                content: user_message,
-            },
-        ],
-    };
-
-    let mut request = client.post(&url).json(&request_body);
-    if !api_key.is_empty() {
-        request = request.header("Authorization", format!("Bearer {}", api_key));
-    }
-
-    let response = request
-        .send()
-        .await
-        .map_err(|e| format!("Request failed: {}", e))?;
-
-    if !response.status().is_success() {
-        let status = response.status();
-        let body = response.text().await.unwrap_or_default();
-        return Err(format!("API error ({}): {}", status, body));
-    }
-
-    #[derive(Deserialize)]
-    struct ChatResponse {
-        choices: Vec<ChatResponseChoice>,
-    }
-
-    #[derive(Deserialize)]
-    struct ChatResponseChoice {
-        message: ChatResponseMessage,
-    }
-
-    #[derive(Deserialize)]
-    struct ChatResponseMessage {
-        content: String,
-    }
-
-    let chat_response: ChatResponse = response
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse response: {}", e))?;
-
-    let content = chat_response
-        .choices
-        .first()
-        .map(|c| c.message.content.clone())
-        .unwrap_or_else(|| "[]".to_string());
-
-    // paragraph_id is used for future cache coordination
-    let _ = paragraph_id;
-
-    Ok(content)
 }
 
 #[tauri::command]

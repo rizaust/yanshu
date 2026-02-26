@@ -20,7 +20,6 @@ pub fn run() {
             file::write_text_file,
             ai::compile_paragraph,
             ai::instruction_modify,
-            ai::generate_alternatives,
             ai::cancel_compile,
             export::export_pdf_content,
         ])

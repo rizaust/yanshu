@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ParagraphData, Alternative, Instruction } from "@/types";
+import type { ParagraphData, Instruction } from "@/types";
 
 interface ParagraphStore {
   paragraphs: Record<string, ParagraphData>;
@@ -15,12 +15,6 @@ interface ParagraphStore {
 
   /** Update compiled reference copy */
   setCompiled: (id: string, compiled: string) => void;
-
-  /** Set alternatives cache */
-  setAlternatives: (id: string, alternatives: Alternative[]) => void;
-
-  /** Clear alternatives cache */
-  clearAlternatives: (id: string) => void;
 
   /** Add an instruction record */
   addInstruction: (id: string, instruction: Instruction) => void;
@@ -45,7 +39,6 @@ export const useParagraphStore = create<ParagraphStore>((set) => ({
         [id]: {
           source: data?.source ?? "",
           compiled: data?.compiled ?? "",
-          alternatives: data?.alternatives ?? [],
           instructions: data?.instructions ?? [],
         },
       },
@@ -62,7 +55,6 @@ export const useParagraphStore = create<ParagraphStore>((set) => ({
       const existing = state.paragraphs[id] ?? {
         source: "",
         compiled: "",
-        alternatives: [],
         instructions: [],
       };
       return {
@@ -78,37 +70,12 @@ export const useParagraphStore = create<ParagraphStore>((set) => ({
       const existing = state.paragraphs[id] ?? {
         source: "",
         compiled: "",
-        alternatives: [],
         instructions: [],
       };
       return {
         paragraphs: {
           ...state.paragraphs,
           [id]: { ...existing, compiled },
-        },
-      };
-    }),
-
-  setAlternatives: (id, alternatives) =>
-    set((state) => {
-      const existing = state.paragraphs[id];
-      if (!existing) return state;
-      return {
-        paragraphs: {
-          ...state.paragraphs,
-          [id]: { ...existing, alternatives },
-        },
-      };
-    }),
-
-  clearAlternatives: (id) =>
-    set((state) => {
-      const existing = state.paragraphs[id];
-      if (!existing) return state;
-      return {
-        paragraphs: {
-          ...state.paragraphs,
-          [id]: { ...existing, alternatives: [] },
         },
       };
     }),

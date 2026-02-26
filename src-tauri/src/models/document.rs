@@ -15,15 +15,8 @@ pub struct DocumentParagraph {
     pub id: String,
     pub source: String,
     pub compiled: String,
-    pub alternatives: Vec<Alternative>,
     pub status: String,
     pub instructions: Vec<Instruction>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Alternative {
-    pub style: String,
-    pub text: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,7 +37,6 @@ impl Default for YanshuDocument {
                 id: generate_id(),
                 source: String::new(),
                 compiled: String::new(),
-                alternatives: vec![],
                 status: "draft".to_string(),
                 instructions: vec![],
             }],

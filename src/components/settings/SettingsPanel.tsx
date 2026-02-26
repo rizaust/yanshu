@@ -145,22 +145,6 @@ export function SettingsPanel() {
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 w-16">风格</span>
-                  <input
-                    type="text"
-                    className="flex-1 border border-gray-200 rounded px-3 py-1 text-sm font-mono"
-                    value={provider.models.alternatives}
-                    onChange={(e) =>
-                      updateAIProvider(provider.id, {
-                        models: {
-                          ...provider.models,
-                          alternatives: e.target.value,
-                        },
-                      })
-                    }
-                  />
-                </div>
-                <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-500 w-16">指令</span>
                   <input
                     type="text"
@@ -200,24 +184,6 @@ export function SettingsPanel() {
                   自动编译（光标离开后触发）
                 </span>
               </label>
-              <div>
-                <label className="text-xs text-gray-500 block mb-1">
-                  默认风格选项
-                </label>
-                <input
-                  type="text"
-                  className="w-full border border-gray-200 rounded px-3 py-1.5 text-sm"
-                  value={config.editor.default_styles.join(", ")}
-                  onChange={(e) =>
-                    updateEditorConfig({
-                      default_styles: e.target.value
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                />
-              </div>
             </div>
           </section>
 

@@ -1,55 +1,27 @@
 import { useState } from "react";
 import type { ParagraphStatus } from "@/types";
 import { useParagraphStore } from "@/stores/paragraphStore";
-import { useDocumentStore } from "@/stores/documentStore";
-import { useConfigStore } from "@/stores/configStore";
-import { generateAlternatives } from "@/services/compileService";
 
 interface HoverPanelProps {
   paragraphId: string;
   status: ParagraphStatus;
-  currentText: string;
   onEditSource: () => void;
-  onStyleSelect: (text: string) => void;
 }
 
 export function HoverPanel({
   paragraphId,
   status,
-  currentText,
   onEditSource,
-  onStyleSelect,
 }: HoverPanelProps) {
   const paragraphData = useParagraphStore(
     (s) => s.paragraphs[paragraphId],
   );
-  const [loadingStyle, setLoadingStyle] = useState<string | null>(null);
   const [showRecompileConfirm, setShowRecompileConfirm] = useState(false);
 
   if (!paragraphData) return null;
   if (status !== "compiled" && status !== "edited") return null;
 
   const { source, instructions } = paragraphData;
-  const styles = useConfigStore.getState().config.editor.default_styles;
-
-  const handleStyleClick = (style: string) => {
-    if (loadingStyle) return;
-    setLoadingStyle(style);
-
-    const systemPrompt = useDocumentStore.getState().systemPrompt;
-    generateAlternatives(paragraphId, currentText, systemPrompt, [style])
-      .then((alts) => {
-        if (alts.length > 0 && alts[0]) {
-          onStyleSelect(alts[0].text);
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to generate style alternative:", err);
-      })
-      .finally(() => {
-        setLoadingStyle(null);
-      });
-  };
 
   return (
     <div
@@ -108,27 +80,6 @@ export function HoverPanel({
           </div>
         </div>
       )}
-
-      {/* Style alternatives */}
-      <div className="mb-3">
-        <div className="text-xs text-gray-500 mb-1">风格</div>
-        <div className="flex gap-2 flex-wrap">
-          {styles.map((style) => (
-            <button
-              key={style}
-              className={`px-3 py-1 text-xs border rounded-full transition-colors ${
-                loadingStyle === style
-                  ? "border-blue-300 bg-blue-50 text-blue-500"
-                  : "border-gray-200 hover:bg-blue-50 hover:border-blue-300"
-              }`}
-              disabled={loadingStyle !== null}
-              onClick={() => handleStyleClick(style)}
-            >
-              {loadingStyle === style ? `${style} 生成中...` : style}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Instruction history */}
       {instructions.length > 0 && (

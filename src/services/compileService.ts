@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
-import type { StreamToken, CompileError, Alternative } from "@/types";
+import type { StreamToken, CompileError } from "@/types";
 
 type TokenCallback = (token: string, done: boolean) => void;
 type ErrorCallback = (error: CompileError) => void;
@@ -181,29 +181,3 @@ export function startInstruction(
   return () => cancelCompile(paragraphId);
 }
 
-/**
- * Generate style alternatives for a compiled paragraph.
- */
-export async function generateAlternatives(
-  paragraphId: string,
-  currentText: string,
-  systemPrompt: string,
-  styles: string[],
-): Promise<Alternative[]> {
-  const raw: string = await invoke("generate_alternatives", {
-    paragraphId,
-    currentText,
-    systemPrompt,
-    styles,
-  });
-
-  try {
-    // Strip markdown code fences if present
-    const cleaned = raw.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/,  "");
-    const parsed = JSON.parse(cleaned) as Alternative[];
-    return parsed;
-  } catch {
-    console.error("Failed to parse alternatives JSON:", raw);
-    return [];
-  }
-}

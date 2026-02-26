@@ -32,7 +32,6 @@ export async function loadDocument(
     paragraphDataMap[p.id] = {
       source: p.source,
       compiled: p.compiled,
-      alternatives: p.alternatives,
       instructions: p.instructions,
     };
   }
@@ -86,7 +85,6 @@ export async function saveCurrentDocument(
         id,
         source: contentText,
         compiled: "",
-        alternatives: storeData?.alternatives ?? [],
         status: status === "error" ? "draft" : status,
         instructions: storeData?.instructions ?? [],
       });
@@ -95,7 +93,6 @@ export async function saveCurrentDocument(
         id,
         source: storeData?.source ?? "",
         compiled: contentText, // ContentHole text is the truth
-        alternatives: storeData?.alternatives ?? [],
         status,
         instructions: storeData?.instructions ?? [],
       });

@@ -20,25 +20,22 @@ interface EditorProps {
 export function Editor({ onEditorReady }: EditorProps) {
   const initParagraph = useParagraphStore((s) => s.initParagraph);
   const removeParagraph = useParagraphStore((s) => s.removeParagraph);
-  const clearAlternatives = useParagraphStore((s) => s.clearAlternatives);
   const clearInstructions = useParagraphStore((s) => s.clearInstructions);
 
   const handleSplit = useCallback(
     (oldId: string, newId: string) => {
       initParagraph(newId);
-      clearAlternatives(oldId);
       clearInstructions(oldId);
     },
-    [initParagraph, clearAlternatives, clearInstructions],
+    [initParagraph, clearInstructions],
   );
 
   const handleMerge = useCallback(
     (removedId: string, intoId: string) => {
       removeParagraph(removedId);
-      clearAlternatives(intoId);
       clearInstructions(intoId);
     },
-    [removeParagraph, clearAlternatives, clearInstructions],
+    [removeParagraph, clearInstructions],
   );
 
   const initialId = "initial";
