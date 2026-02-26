@@ -2,8 +2,10 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import type { Editor as TipTapEditor } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { CompileParagraphView } from "./CompileParagraphView";
+import { Plugin } from "@tiptap/pm/state";
 import { TextSelection } from "@tiptap/pm/state";
-import { generateParagraphId } from "@/services/utils";
+import { Slice, Fragment } from "@tiptap/pm/model";
+import { generateParagraphId, textWithBreaks } from "@/services/utils";
 
 export interface CompileParagraphOptions {
   HTMLAttributes: Record<string, unknown>;
@@ -237,5 +239,30 @@ export const CompileParagraph = Node.create<CompileParagraphOptions>({
         return true;
       },
     };
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          handlePaste(view, event) {
+            const text = event.clipboardData?.getData("text/plain");
+            if (!text || !text.includes("\n")) return false;
+
+            const { state } = view;
+            const { schema } = state;
+            const content = textWithBreaks(schema, text);
+            const fragment =
+              content instanceof Fragment
+                ? content
+                : Fragment.from(content);
+            view.dispatch(
+              state.tr.replaceSelection(new Slice(fragment, 0, 0)),
+            );
+            return true;
+          },
+        },
+      }),
+    ];
   },
 });

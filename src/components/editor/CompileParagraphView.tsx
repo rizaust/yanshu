@@ -9,7 +9,7 @@ import { startCompile, cancelCompile } from "@/services/compileService";
 import { HoverPanel } from "./HoverPanel";
 import { InstructionInput } from "./InstructionInput";
 import { startInstruction } from "@/services/compileService";
-import { generateParagraphId } from "@/services/utils";
+import { generateParagraphId, textWithBreaks, nodeToText } from "@/services/utils";
 
 export function CompileParagraphView({
   node,
@@ -56,7 +56,7 @@ export function CompileParagraphView({
     if (pos === undefined) return "";
     const resolvedPos = editor.state.doc.resolve(pos + 1);
     const paragraphNode = resolvedPos.parent;
-    return paragraphNode.textContent;
+    return nodeToText(paragraphNode);
   }, [editor, getPos]);
 
   /** Get compiled texts of preceding paragraphs for context */
@@ -75,7 +75,7 @@ export function CompileParagraphView({
       if (childNode.type.name !== "compileParagraph") return;
       const childStatus = childNode.attrs.status as ParagraphStatus;
       if (childStatus === "compiled" || childStatus === "edited") {
-        context.push(childNode.textContent);
+        context.push(nodeToText(childNode));
       }
     });
 
@@ -129,7 +129,7 @@ export function CompileParagraphView({
           const from = pos + 1;
           const to = pos + nodeAtPos.nodeSize - 1;
 
-          tr.replaceWith(from, to, editor.state.schema.text(accumulated));
+          tr.replaceWith(from, to, textWithBreaks(editor.state.schema, accumulated));
           tr.setNodeMarkup(pos, undefined, {
             ...node.attrs,
             status: "compiled",
@@ -235,21 +235,22 @@ export function CompileParagraphView({
   }, []);
 
   // Detect user edits on compiled text → transition to "edited"
+  const currentNodeText = nodeToText(node);
   useEffect(() => {
     if (status === "compiled") {
       if (programmaticChangeRef.current) {
         // Programmatic change (compile completion, style switch) — update baseline
         programmaticChangeRef.current = false;
-        compiledBaselineRef.current = node.textContent;
+        compiledBaselineRef.current = currentNodeText;
       } else if (compiledBaselineRef.current === null) {
         // First render at "compiled" status — record baseline
-        compiledBaselineRef.current = node.textContent;
-      } else if (node.textContent !== compiledBaselineRef.current) {
+        compiledBaselineRef.current = currentNodeText;
+      } else if (currentNodeText !== compiledBaselineRef.current) {
         // Check if this matches the store's compiled value — if so, it's a
         // programmatic update from recompile (which operates outside this component)
         const storeCompiled = useParagraphStore.getState().paragraphs[paragraphId]?.compiled;
-        if (node.textContent === storeCompiled) {
-          compiledBaselineRef.current = node.textContent;
+        if (currentNodeText === storeCompiled) {
+          compiledBaselineRef.current = currentNodeText;
         } else {
           // User manually edited the compiled text
           updateAttributes({ status: "edited" });
@@ -260,7 +261,7 @@ export function CompileParagraphView({
       compiledBaselineRef.current = null;
       programmaticChangeRef.current = false;
     }
-  }, [node.textContent, status, updateAttributes, paragraphId]);
+  }, [currentNodeText, status, updateAttributes, paragraphId]);
 
   // Detect when cursor leaves this paragraph
   useEffect(() => {
@@ -400,7 +401,7 @@ export function CompileParagraphView({
                   tr.replaceWith(
                     from,
                     to,
-                    editor.state.schema.text(accumulated),
+                    textWithBreaks(editor.state.schema, accumulated),
                   );
                   tr.setNodeMarkup(pos, undefined, {
                     ...node.attrs,
@@ -441,7 +442,7 @@ export function CompileParagraphView({
                 const { tr } = editor.state;
                 const from = pos + 1;
                 const to = pos + nodeAtPos.nodeSize - 1;
-                tr.replaceWith(from, to, editor.state.schema.text(sourceText));
+                tr.replaceWith(from, to, textWithBreaks(editor.state.schema, sourceText));
                 tr.setNodeMarkup(pos, undefined, {
                   ...node.attrs,
                   status: "draft",

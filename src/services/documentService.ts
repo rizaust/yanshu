@@ -3,7 +3,7 @@ import type { YanshuDocument, ParagraphStatus, ParagraphData } from "@/types";
 import { useParagraphStore } from "@/stores/paragraphStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { readDocument, saveDocument, createDocument } from "./fileService";
-import { generateParagraphId } from "./utils";
+import { generateParagraphId, nodeToText, textToContentJson } from "./utils";
 
 /**
  * Load a .yanshu document into the editor and stores.
@@ -47,12 +47,8 @@ export async function loadDocument(
       attrs: { id: p.id, status: p.status },
       content:
         p.status === "draft" || p.status === "error"
-          ? p.source
-            ? [{ type: "text", text: p.source }]
-            : []
-          : p.compiled
-            ? [{ type: "text", text: p.compiled }]
-            : [],
+          ? textToContentJson(p.source)
+          : textToContentJson(p.compiled),
     })),
   };
 
@@ -77,7 +73,7 @@ export async function saveCurrentDocument(
 
     const id = node.attrs.id as string;
     const status = node.attrs.status as ParagraphStatus;
-    const contentText = node.textContent;
+    const contentText = nodeToText(node);
     const storeData = paragraphStore.paragraphs[id];
 
     if (status === "draft" || status === "error") {

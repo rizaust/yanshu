@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Editor } from "@/components/editor/Editor";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
@@ -6,8 +6,13 @@ import { useDocumentStore } from "@/stores/documentStore";
 import { useUIStore } from "@/stores/uiStore";
 import type { Editor as TipTapEditor } from "@tiptap/core";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
-import { loadDocument, createNewDocument } from "@/services/documentService";
+import {
+  loadDocument,
+  createNewDocument,
+  saveCurrentDocument,
+} from "@/services/documentService";
 import { exportMarkdown } from "@/services/exportService";
+import { nodeToText } from "@/services/utils";
 import {
   startRecompile,
   cancelRecompile,
@@ -87,6 +92,31 @@ function App() {
     }
   }, [isRecompiling, hasEditedParagraphs, doRecompile]);
 
+  // Auto-save: debounce timer ref
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const AUTO_SAVE_DELAY = 3000; // 3 seconds after last change
+
+  const scheduleAutoSave = useCallback((editor: TipTapEditor) => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+    autoSaveTimerRef.current = setTimeout(() => {
+      const { filePath: fp, isDirty } = useDocumentStore.getState();
+      if (fp && isDirty) {
+        saveCurrentDocument(editor, fp).catch(console.error);
+      }
+    }, AUTO_SAVE_DELAY);
+  }, []);
+
+  // Clean up auto-save timer on unmount
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleEditorReady = useCallback((editor: TipTapEditor) => {
     editorRef.current = editor;
 
@@ -99,7 +129,7 @@ function App() {
       doc.forEach((node) => {
         if (node.type.name === "compileParagraph") {
           paragraphs++;
-          words += node.textContent.length;
+          words += nodeToText(node).length;
           if (
             node.attrs.status === "compiled" ||
             node.attrs.status === "edited"
@@ -114,10 +144,16 @@ function App() {
       setCompiledCount(compiled);
     };
 
-    editor.on("update", updateStats);
+    const handleUpdate = () => {
+      updateStats();
+      useDocumentStore.getState().setDirty(true);
+      scheduleAutoSave(editor);
+    };
+
+    editor.on("update", handleUpdate);
     editor.on("selectionUpdate", updateStats);
     updateStats();
-  }, []);
+  }, [scheduleAutoSave]);
 
   return (
     <div className="min-h-screen bg-white flex flex-col">

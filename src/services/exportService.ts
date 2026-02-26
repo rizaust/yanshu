@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import type { ParagraphStatus } from "@/types";
 import { useDocumentStore } from "@/stores/documentStore";
+import { nodeToText } from "./utils";
 import { invoke } from "@tauri-apps/api/core";
 
 /**
@@ -20,7 +21,7 @@ export function generateMarkdown(editor: Editor): string {
     if (node.type.name !== "compileParagraph") return;
 
     const status = node.attrs.status as ParagraphStatus;
-    const text = node.textContent;
+    const text = nodeToText(node);
 
     if (!text.trim()) return;
 

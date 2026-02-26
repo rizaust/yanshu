@@ -198,6 +198,8 @@ pub async fn compile_paragraph(
 ) -> Result<(), String> {
     let ai_state = get_ai_state(&app);
 
+    println!("[compile] paragraph_id={}, source={:?}", paragraph_id, source);
+
     // Create cancellation channel
     let (cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
 
@@ -222,22 +224,23 @@ pub async fn compile_paragraph(
         String::new()
     } else {
         format!(
-            "\n\n【前文参考】（已编译的前文段落，用于保持风格一致）：\n{}",
+            "\n\n【前文参考】（仅供衔接参考，不代表目标风格）：\n{}",
             context_paragraphs.join("\n\n")
         )
     };
 
     let system_message = format!(
-        "你是一个专业的中文书面语编译器。用户会给你一段口语化的文字，\n\
+        "你是一个专业的书面语编译器。用户会给你一段口语化的文字，\n\
          你需要将其转换为适合正式文档的书面语。\n\n\
          【文档用途】（最高优先级，编译风格、用词和语气都必须服务于此用途）：\n\
          {}\n\
          {}\n\n\
          要求：\n\
-         - 以上述文档用途为最高优先级，决定语气、措辞和详略程度\n\
+         - 严格以上述文档用途为准，决定语气、措辞和详略程度\n\
+         - 若前文参考的风格与当前文档用途不一致，以文档用途为准，忽略前文风格\n\
          - 保留原文的所有信息点，不增不减\n\
          - 语言正式、专业，但不过度官僚\n\
-         - 与前文风格保持一致\n\
+         - 原文中的全部换行必须予以保留\n\
          - 直接输出编译后的文本，不要解释，不要包装",
         doc_purpose, context_section
     );

@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/core";
 import type { ParagraphStatus } from "@/types";
 import { startCompile } from "./compileService";
 import { useParagraphStore } from "@/stores/paragraphStore";
+import { textWithBreaks, nodeToText } from "./utils";
 
 export type RecompileStrategy = "all" | "skip_edited" | "cancel";
 
@@ -96,7 +97,7 @@ export function startRecompile(
       const found = findParagraphPos(editor, para.id);
       if (!found) continue;
 
-      const nodeText = found.node.textContent;
+      const nodeText = nodeToText(found.node);
       if (!nodeText.trim()) continue;
 
       // Get source from store; for draft paragraphs, source is the ContentHole text
@@ -124,7 +125,7 @@ export function startRecompile(
         if (childIdx >= 0 && childIdx < i) {
           const childStatus = childNode.attrs.status as ParagraphStatus;
           if (childStatus === "compiled" || childStatus === "edited") {
-            const text = childNode.textContent;
+            const text = nodeToText(childNode);
             if (totalChars + text.length <= 2000 && contextTexts.length < 5) {
               contextTexts.push(text);
               totalChars += text.length;
@@ -161,7 +162,7 @@ export function startRecompile(
                 tr.replaceWith(
                   from,
                   to,
-                  editor.state.schema.text(accumulated),
+                  textWithBreaks(editor.state.schema, accumulated),
                 );
                 tr.setNodeMarkup(current.pos, undefined, {
                   ...current.node.attrs,
