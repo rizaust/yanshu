@@ -1,0 +1,9 @@
+schema: spec-driven
+
+context: |
+  产品名称：言述 (YanShu)
+  定位：极致人机协同的职场文档编辑器，口语输入自动编译为书面语
+  技术栈：Tauri v2, React, TypeScript, TipTap
+  界面语言：中文优先
+  设计风格：简洁现代，体验流畅
+  AI：默认 OpenAI ChatCompletion API，支持兼容 API 切换
