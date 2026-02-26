@@ -8,6 +8,11 @@ import type { Editor as TipTapEditor } from "@tiptap/core";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { loadDocument, createNewDocument } from "@/services/documentService";
 import { exportMarkdown } from "@/services/exportService";
+import {
+  startRecompile,
+  cancelRecompile,
+  type RecompileStrategy,
+} from "@/services/recompileService";
 
 function App() {
   const title = useDocumentStore((s) => s.title);
@@ -22,6 +27,65 @@ function App() {
   const [wordCount, setWordCount] = useState(0);
   const [paragraphCount, setParagraphCount] = useState(1);
   const [compiledCount, setCompiledCount] = useState(0);
+
+  // Recompile state
+  const [isRecompiling, setIsRecompiling] = useState(false);
+  const [recompileProgress, setRecompileProgress] = useState("");
+  const [showRecompileDialog, setShowRecompileDialog] = useState(false);
+
+  const hasEditedParagraphs = useCallback((): boolean => {
+    const editor = editorRef.current;
+    if (!editor) return false;
+    let found = false;
+    editor.state.doc.forEach((node) => {
+      if (node.type.name === "compileParagraph" && node.attrs.status === "edited") {
+        found = true;
+      }
+    });
+    return found;
+  }, []);
+
+  const doRecompile = useCallback(
+    (strategy: RecompileStrategy) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      setShowRecompileDialog(false);
+      if (strategy === "cancel") return;
+
+      setIsRecompiling(true);
+      setRecompileProgress("准备中...");
+
+      const focusedId = useUIStore.getState().focusedParagraphId;
+      startRecompile(
+        editor,
+        useDocumentStore.getState().systemPrompt,
+        strategy,
+        focusedId,
+        (progress) => {
+          setRecompileProgress(`${progress.current}/${progress.total}`);
+        },
+        () => {
+          setIsRecompiling(false);
+          setRecompileProgress("");
+        },
+      );
+    },
+    [],
+  );
+
+  const handleRecompileClick = useCallback(() => {
+    if (isRecompiling) {
+      cancelRecompile();
+      setIsRecompiling(false);
+      setRecompileProgress("");
+      return;
+    }
+    if (hasEditedParagraphs()) {
+      setShowRecompileDialog(true);
+    } else {
+      doRecompile("all");
+    }
+  }, [isRecompiling, hasEditedParagraphs, doRecompile]);
 
   const handleEditorReady = useCallback((editor: TipTapEditor) => {
     editorRef.current = editor;
@@ -119,9 +183,21 @@ function App() {
         <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full">
           {/* Global prompt */}
           <div className="px-8 pt-6 pb-2">
-            <label className="text-sm text-gray-500 mb-1 block">
-              文档用途
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm text-gray-500">
+                文档用途
+              </label>
+              <button
+                className={`text-xs px-3 py-1 rounded transition-colors ${
+                  isRecompiling
+                    ? "bg-red-50 text-red-500 hover:bg-red-100 border border-red-200"
+                    : "bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200"
+                }`}
+                onClick={handleRecompileClick}
+              >
+                {isRecompiling ? `取消编译 (${recompileProgress})` : "全部重编译"}
+              </button>
+            </div>
             <textarea
               className="w-full border border-gray-200 rounded-lg p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-200 transition-shadow"
               rows={2}
@@ -130,6 +206,37 @@ function App() {
               onChange={(e) => setSystemPrompt(e.target.value)}
             />
           </div>
+
+          {/* Recompile strategy dialog */}
+          {showRecompileDialog && (
+            <div className="mx-8 mb-2 bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm">
+              <p className="text-amber-800 mb-3">
+                文档中有手动修改过的段落。请选择重编译策略：
+              </p>
+              <div className="flex gap-2">
+                <button
+                  className="px-3 py-1.5 bg-blue-500 text-white rounded text-xs hover:bg-blue-600"
+                  onClick={() => doRecompile("all")}
+                >
+                  全部重编译
+                </button>
+                <button
+                  className="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs hover:bg-gray-50"
+                  onClick={() => doRecompile("skip_edited")}
+                >
+                  跳过已修改
+                </button>
+                <button
+                  className="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs hover:bg-gray-50"
+                  onClick={() => {
+                    setShowRecompileDialog(false);
+                  }}
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Divider */}
           <div className="mx-8 border-t border-gray-100" />
