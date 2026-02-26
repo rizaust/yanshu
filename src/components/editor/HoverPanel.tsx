@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { ParagraphStatus, Alternative } from "@/types";
 import { useParagraphStore } from "@/stores/paragraphStore";
+import { useDocumentStore } from "@/stores/documentStore";
+import { useConfigStore } from "@/stores/configStore";
+import { generateAlternatives } from "@/services/compileService";
 
 interface HoverPanelProps {
   paragraphId: string;
   status: ParagraphStatus;
+  currentText: string;
   onEditSource: () => void;
   onStyleSelect: (text: string) => void;
 }
@@ -12,17 +16,43 @@ interface HoverPanelProps {
 export function HoverPanel({
   paragraphId,
   status,
+  currentText,
   onEditSource,
   onStyleSelect,
 }: HoverPanelProps) {
   const paragraphData = useParagraphStore(
     (s) => s.paragraphs[paragraphId],
   );
+  const setAlternatives = useParagraphStore((s) => s.setAlternatives);
   const [loadingAlts, setLoadingAlts] = useState(false);
   const [showRecompileConfirm, setShowRecompileConfirm] = useState(false);
+  const fetchedForTextRef = useRef<string | null>(null);
 
-  // Will be used when wiring AI alternatives generation
-  void setLoadingAlts;
+  // Auto-generate style alternatives when panel opens
+  useEffect(() => {
+    if (!paragraphData) return;
+    // Only fetch if we haven't already fetched for this exact text
+    if (paragraphData.alternatives.length > 0 && fetchedForTextRef.current === currentText) return;
+    if (fetchedForTextRef.current === currentText) return;
+    if (!currentText.trim()) return;
+
+    fetchedForTextRef.current = currentText;
+    setLoadingAlts(true);
+
+    const systemPrompt = useDocumentStore.getState().systemPrompt;
+    const styles = useConfigStore.getState().config.editor.default_styles;
+
+    generateAlternatives(paragraphId, currentText, systemPrompt, styles)
+      .then((alts) => {
+        useParagraphStore.getState().setAlternatives(paragraphId, alts);
+      })
+      .catch((err) => {
+        console.error("Failed to generate alternatives:", err);
+      })
+      .finally(() => {
+        setLoadingAlts(false);
+      });
+  }, [paragraphId, currentText, paragraphData, setAlternatives]);
 
   if (!paragraphData) return null;
   if (status !== "compiled" && status !== "edited") return null;

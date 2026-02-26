@@ -43,7 +43,6 @@ export function CompileParagraphView({
   const setSource = useParagraphStore((s) => s.setSource);
   const setCompiled = useParagraphStore((s) => s.setCompiled);
   const clearAlternatives = useParagraphStore((s) => s.clearAlternatives);
-  const systemPrompt = useDocumentStore((s) => s.systemPrompt);
   const setFocusedParagraphId = useUIStore((s) => s.setFocusedParagraphId);
   const setHoveredParagraphId = useUIStore((s) => s.setHoveredParagraphId);
   const focusedParagraphId = useUIStore((s) => s.focusedParagraphId);
@@ -98,6 +97,9 @@ export function CompileParagraphView({
     const sourceText = getContentText();
     if (!sourceText.trim()) return;
 
+    // Read latest systemPrompt from store (avoids stale closure in NodeView)
+    const currentSystemPrompt = useDocumentStore.getState().systemPrompt;
+
     // Save source before compile
     setSource(paragraphId, sourceText);
     updateAttributes({ status: "compiling" });
@@ -108,7 +110,7 @@ export function CompileParagraphView({
     const cancel = startCompile(
       paragraphId,
       sourceText,
-      systemPrompt,
+      currentSystemPrompt,
       getContextParagraphs(),
       // onToken
       (token, done) => {
@@ -157,7 +159,6 @@ export function CompileParagraphView({
     paragraphId,
     getContentText,
     getContextParagraphs,
-    systemPrompt,
     setSource,
     setCompiled,
     clearAlternatives,
@@ -378,6 +379,7 @@ export function CompileParagraphView({
             const currentText = getContentText();
             if (!currentText.trim()) return;
 
+            const currentSystemPrompt = useDocumentStore.getState().systemPrompt;
             updateAttributes({ status: "compiling" });
             setStreamText("");
             let accumulated = "";
@@ -386,7 +388,7 @@ export function CompileParagraphView({
               paragraphId,
               currentText,
               instruction,
-              systemPrompt,
+              currentSystemPrompt,
               (token, done) => {
                 accumulated += token;
                 setStreamText(accumulated);
@@ -432,6 +434,7 @@ export function CompileParagraphView({
           <HoverPanel
             paragraphId={paragraphId}
             status={status}
+            currentText={node.textContent}
             onEditSource={() => {
               const pos = getPos();
               if (pos === undefined) return;
