@@ -247,15 +247,22 @@ export function CompileParagraphView({
         // First render at "compiled" status — record baseline
         compiledBaselineRef.current = node.textContent;
       } else if (node.textContent !== compiledBaselineRef.current) {
-        // User manually edited the compiled text
-        updateAttributes({ status: "edited" });
-        compiledBaselineRef.current = null;
+        // Check if this matches the store's compiled value — if so, it's a
+        // programmatic update from recompile (which operates outside this component)
+        const storeCompiled = useParagraphStore.getState().paragraphs[paragraphId]?.compiled;
+        if (node.textContent === storeCompiled) {
+          compiledBaselineRef.current = node.textContent;
+        } else {
+          // User manually edited the compiled text
+          updateAttributes({ status: "edited" });
+          compiledBaselineRef.current = null;
+        }
       }
     } else {
       compiledBaselineRef.current = null;
       programmaticChangeRef.current = false;
     }
-  }, [node.textContent, status, updateAttributes]);
+  }, [node.textContent, status, updateAttributes, paragraphId]);
 
   // Detect when cursor leaves this paragraph
   useEffect(() => {
