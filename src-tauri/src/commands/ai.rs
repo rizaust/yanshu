@@ -195,6 +195,9 @@ pub async fn compile_paragraph(
     source: String,
     system_prompt: String,
     context_paragraphs: Vec<String>,
+    endpoint: Option<String>,
+    api_key: Option<String>,
+    model: Option<String>,
 ) -> Result<(), String> {
     let ai_state = get_ai_state(&app);
 
@@ -256,14 +259,19 @@ pub async fn compile_paragraph(
         },
     ];
 
-    // TODO: Read config from store. For now use defaults.
-    let endpoint = std::env::var("YANSHU_API_ENDPOINT")
-        .unwrap_or_else(|_| "https://api.openai.com/v1".to_string());
-    let api_key = std::env::var("YANSHU_API_KEY")
-        .or_else(|_| std::env::var("OPENAI_API_KEY"))
+    let endpoint = endpoint
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("YANSHU_API_ENDPOINT").ok())
+        .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
+    let api_key = api_key
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("YANSHU_API_KEY").ok())
+        .or_else(|| std::env::var("OPENAI_API_KEY").ok())
         .unwrap_or_default();
-    let model =
-        std::env::var("YANSHU_COMPILE_MODEL").unwrap_or_else(|_| "gpt-4o".to_string());
+    let model = model
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("YANSHU_COMPILE_MODEL").ok())
+        .unwrap_or_else(|| "gpt-4o".to_string());
 
     let result = stream_chat_completion(
         &app,
@@ -305,6 +313,9 @@ pub async fn instruction_modify(
     current_text: String,
     instruction: String,
     system_prompt: String,
+    endpoint: Option<String>,
+    api_key: Option<String>,
+    model: Option<String>,
 ) -> Result<(), String> {
     let ai_state = get_ai_state(&app);
 
@@ -342,13 +353,19 @@ pub async fn instruction_modify(
         },
     ];
 
-    let endpoint = std::env::var("YANSHU_API_ENDPOINT")
-        .unwrap_or_else(|_| "https://api.openai.com/v1".to_string());
-    let api_key = std::env::var("YANSHU_API_KEY")
-        .or_else(|_| std::env::var("OPENAI_API_KEY"))
+    let endpoint = endpoint
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("YANSHU_API_ENDPOINT").ok())
+        .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
+    let api_key = api_key
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("YANSHU_API_KEY").ok())
+        .or_else(|| std::env::var("OPENAI_API_KEY").ok())
         .unwrap_or_default();
-    let model = std::env::var("YANSHU_INSTRUCTION_MODEL")
-        .unwrap_or_else(|_| "gpt-4o".to_string());
+    let model = model
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("YANSHU_INSTRUCTION_MODEL").ok())
+        .unwrap_or_else(|| "gpt-4o".to_string());
 
     let result = stream_chat_completion(
         &app,

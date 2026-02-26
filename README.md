@@ -28,9 +28,11 @@
 ### 举个例子
 
 你输入：
+
 > 这个月业绩还行吧，主要是新客户拉了不少，老客户续费也还可以，就是成本有点高了
 
 言述编译后：
+
 > 本月业绩表现良好。新客户拓展成效显著，存量客户续费率维持在较高水平。但需关注运营成本上升的趋势。
 
 你还可以通过「文档用途」控制编译风格——同样的口语，编译成给老板看的报告和发给同事的周报，语气截然不同。
@@ -53,14 +55,14 @@
 
 ## 技术栈
 
-| 层     | 技术                    |
-| ------ | ---------------------- |
-| 桌面框架 | Tauri v2 (Rust)       |
-| 前端    | React 18 + TypeScript  |
-| 编辑器  | TipTap 3 (ProseMirror) |
-| 样式    | Tailwind CSS 4         |
+| 层       | 技术                   |
+| -------- | ---------------------- |
+| 桌面框架 | Tauri v2 (Rust)        |
+| 前端     | React 18 + TypeScript  |
+| 编辑器   | TipTap 3 (ProseMirror) |
+| 样式     | Tailwind CSS 4         |
 | 状态管理 | Zustand                |
-| 构建    | Vite 6                 |
+| 构建     | Vite 6                 |
 
 ## 快速开始
 
@@ -74,11 +76,13 @@
 ### 安装系统依赖
 
 **macOS:**
+
 ```bash
 xcode-select --install
 ```
 
 **Ubuntu / Debian:**
+
 ```bash
 sudo apt update
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
@@ -86,6 +90,7 @@ sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
 ```
 
 **Windows:**
+
 - 安装 [Microsoft Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
 - 安装 [WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)（Windows 10+ 通常已内置）
 
@@ -117,12 +122,12 @@ pnpm tauri build
 
 言述支持任何 OpenAI 兼容的 API。打开 **设置**（`Cmd+,` / `Ctrl+,`）进行配置：
 
-| 配置项    | 说明                                      |
-| -------- | ---------------------------------------- |
-| API 端点  | 服务地址，如 `https://api.openai.com/v1`    |
-| API Key  | 你的密钥，留空则读取环境变量                   |
-| 编译模型  | 用于口语→书面语编译                          |
-| 指令模型  | 用于指令修改                               |
+| 配置项   | 说明                                       |
+| -------- | ------------------------------------------ |
+| API 端点 | 服务地址，如 `https://api.openai.com/v1` |
+| API Key  | 你的密钥，留空则读取环境变量               |
+| 编译模型 | 用于口语→书面语编译                       |
+| 指令模型 | 用于指令修改                               |
 
 ### 环境变量（可选）
 
@@ -161,15 +166,15 @@ ollama serve
 
 ### 快捷键
 
-| 快捷键           | 功能     |
-| --------------- | ------- |
-| `Cmd/Ctrl + S`  | 保存文档 |
-| `Cmd/Ctrl + E`  | 导出 Markdown |
-| `Cmd/Ctrl + ,`  | 打开设置 |
-| `Enter`         | 段内换行 |
-| `Enter × 3`    | 分割段落 |
-| `Backspace`（段首）| 合并段落 |
-| `Escape`        | 取消编译 |
+| 快捷键                | 功能          |
+| --------------------- | ------------- |
+| `Cmd/Ctrl + S`      | 保存文档      |
+| `Cmd/Ctrl + E`      | 导出 Markdown |
+| `Cmd/Ctrl + ,`      | 打开设置      |
+| `Enter`             | 段内换行      |
+| `Enter × 3`        | 分割段落      |
+| `Backspace`（段首） | 合并段落      |
+| `Escape`            | 取消编译      |
 
 ## 项目结构
 

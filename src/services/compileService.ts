@@ -1,11 +1,21 @@
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import type { StreamToken, CompileError } from "@/types";
+import { useConfigStore } from "@/stores/configStore";
 
 type TokenCallback = (token: string, done: boolean) => void;
 type ErrorCallback = (error: CompileError) => void;
 
 const activeRequests = new Map<string, { cancel: () => void }>();
+
+function getAIConfig(modelType: "compile" | "instruction") {
+  const provider = useConfigStore.getState().getActiveProvider();
+  return {
+    endpoint: provider?.endpoint ?? "",
+    apiKey: provider?.api_key ?? "",
+    model: provider?.models[modelType] ?? "",
+  };
+}
 
 /**
  * Start a compile request for a paragraph.
@@ -70,11 +80,15 @@ export function startCompile(
 
     // Start the actual compilation in Rust
     try {
+      const ai = getAIConfig("compile");
       await invoke("compile_paragraph", {
         paragraphId,
         source,
         systemPrompt,
         contextParagraphs,
+        endpoint: ai.endpoint,
+        apiKey: ai.apiKey,
+        model: ai.model,
       });
     } catch (e) {
       if (!cancelled) {
@@ -158,11 +172,15 @@ export function startInstruction(
     });
 
     try {
+      const ai = getAIConfig("instruction");
       await invoke("instruction_modify", {
         paragraphId,
         currentText,
         instruction,
         systemPrompt,
+        endpoint: ai.endpoint,
+        apiKey: ai.apiKey,
+        model: ai.model,
       });
     } catch (e) {
       if (!cancelled) {
